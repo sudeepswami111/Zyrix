@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AmbientBackground } from "@/components/AmbientBackground";
+import { LenisProvider } from "@/components/LenisProvider";
 
 function getInitialTheme(): "dark" | "light" {
   if (typeof window === "undefined") return "light";
@@ -46,7 +47,9 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
     >
       <AmbientBackground />
       <Navbar theme={theme} onToggleTheme={toggleTheme} />
-      <main className="flex-1 relative z-10">{children}</main>
+      <LenisProvider>
+        <main className="flex-1 relative z-10">{children}</main>
+      </LenisProvider>
       <Footer />
     </div>
   );

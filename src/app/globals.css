@@ -11,10 +11,11 @@
   --color-border-warm: #E6DCC8;
   --color-surface-warm: #FAF4ED;
 
-  /* Typography Fallbacks */
+  /* Typography */
   --font-serif: var(--font-fraunces), Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-sans: var(--font-instrument, var(--font-inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif));
-  --font-display: var(--font-bricolage, var(--font-display, var(--font-instrument, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif)));
+  --font-display: var(--font-sora), var(--font-inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  --font-sans: var(--font-figtree), var(--font-inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --font-accent: var(--font-instrument-serif), Georgia, serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --shadow-warm-sm: 0 2px 8px -1px rgba(43, 37, 33, 0.05);
@@ -110,7 +111,7 @@
 
   background-color: var(--zy-bg);
   color: var(--zy-text);
-  font-family: var(--font-instrument), var(--font-sans), sans-serif;
+  font-family: var(--font-figtree), var(--font-sans), sans-serif;
   color-scheme: dark;
 }
 
@@ -176,9 +177,25 @@ body {
   overflow-x: hidden;
 }
 
+/* Marketing page animations */
+@keyframes zy-contour-drift {
+  0%   { transform: rotate(0deg) translate(0px, 0px); }
+  25%  { transform: rotate(1.5deg) translate(3px, -3px); }
+  50%  { transform: rotate(0deg) translate(5px, 2px); }
+  75%  { transform: rotate(-1.5deg) translate(-3px, 3px); }
+  100% { transform: rotate(0deg) translate(0px, 0px); }
+}
+
+@keyframes zy-spin {
+  to { transform: rotate(360deg); }
+}
+
 /* Reduced motion preference respect */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+
+  *,
+  ::before,
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -190,13 +207,16 @@ body {
 ::-webkit-scrollbar {
   width: 8px;
 }
+
 ::-webkit-scrollbar-track {
   background: var(--zy-bg, #FBF6EF);
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--zy-border, #E6DCC8);
   border-radius: 4px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--zy-border-focus, #D9CEB8);
 }
