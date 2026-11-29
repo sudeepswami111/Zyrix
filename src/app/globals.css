@@ -174,7 +174,7 @@ body {
   font-family: var(--font-inter), sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Marketing page animations */
@@ -190,16 +190,11 @@ body {
   to { transform: rotate(360deg); }
 }
 
-/* Reduced motion preference respect */
+/* Reduced motion — only disable looping CSS drift/spin; framer-motion respects its own hook */
 @media (prefers-reduced-motion: reduce) {
-
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .zy-motion-drift,
+  .zy-motion-spin {
+    animation: none !important;
   }
 }
 

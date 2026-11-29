@@ -58,7 +58,7 @@ export function ZeroYawnStrip() {
                   <Icon className="w-5 h-5" style={{ color: "var(--zy-accent)" }} />
                 </div>
                 <h3
-                  className="text-sm font-semibold"
+                  className="text-[22px] font-semibold"
                   style={{
                     color: "var(--zy-text)",
                     fontFamily: "var(--font-sora), var(--font-display), sans-serif",
@@ -66,7 +66,7 @@ export function ZeroYawnStrip() {
                 >
                   {col.heading}
                 </h3>
-                <p className="text-xs mt-1" style={{ color: "var(--zy-muted)" }}>
+                <p className="text-base mt-1" style={{ color: "var(--zy-muted)" }}>
                   {col.text}
                 </p>
               </motion.div>

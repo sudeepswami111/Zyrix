@@ -2,7 +2,7 @@
 
 import React, { useRef } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, Compass, Cpu, BrainCircuit, Sparkles, ShieldCheck, Zap } from "lucide-react";
 import { usePrefersReducedMotion } from "@/components/usePrefersReducedMotion";
 
@@ -12,13 +12,13 @@ function ContourSVG({ className }: { className?: string }) {
     rx: 40 + i * 10,
     ry: 28 + i * 7,
     rot: (i * 11) % 360,
-    op: 0.08 + (i % 5) * 0.07,
+    op: 0.18 + (i % 5) * 0.075,
   }));
   return (
     <svg
       viewBox="0 0 300 300"
       fill="none"
-      className={className}
+      className={`zy-motion-drift ${className ?? ""}`}
       aria-hidden="true"
       style={{ animation: "zy-contour-drift 80s linear infinite" }}
     >
@@ -135,6 +135,13 @@ function MagneticLink({
 /* ── Main Hero ─────────────────────────────────────────────────────── */
 export function Hero() {
   const reducedMotion = usePrefersReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, -60]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
 
   const headlineStyle: React.CSSProperties = {
     fontFamily: "var(--font-sora), var(--font-display), sans-serif",
@@ -145,6 +152,7 @@ export function Hero() {
 
   return (
     <section
+      ref={sectionRef}
       className="relative overflow-hidden"
       style={{ minHeight: "calc(100svh - 80px)", background: "var(--zy-bg)" }}
     >
@@ -173,6 +181,9 @@ export function Hero() {
       />
 
       {/* Content */}
+      <motion.div
+        style={reducedMotion ? {} : { y: contentY, opacity: contentOpacity }}
+      >
       <div className="relative z-10 max-w-7xl mx-auto px-6 pt-10 pb-24 flex flex-col items-center md:items-start">
 
         {/* Eyebrow chip */}
@@ -276,6 +287,7 @@ export function Hero() {
           </span>
         </motion.div>
       </div>
+      </motion.div>
 
       {/* Scroll hint */}
       <div

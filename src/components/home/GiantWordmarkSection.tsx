@@ -9,7 +9,7 @@ function ContourSVG({ className }: { className?: string }) {
     <svg
       viewBox="0 0 300 300"
       fill="none"
-      className={className}
+      className={`zy-motion-drift ${className ?? ""}`}
       aria-hidden="true"
       style={{ animation: "zy-contour-drift 90s linear infinite" }}
     >
@@ -20,7 +20,7 @@ function ContourSVG({ className }: { className?: string }) {
           cy="150"
           rx={35 + i * 9}
           ry={24 + i * 6}
-          stroke={`rgba(162,139,255,${(0.06 + (i % 5) * 0.07).toFixed(2)})`}
+          stroke={`rgba(162,139,255,${(0.18 + (i % 5) * 0.075).toFixed(2)})`}
           strokeWidth="1"
           fill="none"
           transform={`rotate(${(i * 13) % 360} 150 150)`}

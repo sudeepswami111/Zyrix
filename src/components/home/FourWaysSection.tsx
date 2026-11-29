@@ -9,34 +9,30 @@ const CARDS = [
   {
     icon: PlayCircle,
     title: "Watch",
-    desc: "A narrated walkthrough.",
-    pos: "absolute top-[4%] left-[1%]",
+    desc: "A narrated walkthrough of every concept.",
+    pos: "absolute top-[6%] left-[2%]",
     rot: "-2deg",
-    parallax: [-32, 10] as [number, number],
   },
   {
     icon: BookOpen,
     title: "Story",
     desc: "Learn through Asha's story.",
-    pos: "absolute top-[8%] right-[1%]",
+    pos: "absolute top-[6%] right-[2%]",
     rot: "2.5deg",
-    parallax: [-8, 36] as [number, number],
   },
   {
     icon: SquareTerminal,
     title: "Sandbox",
     desc: "Run real Python in your browser.",
-    pos: "absolute bottom-[4%] left-[3%]",
+    pos: "absolute bottom-[6%] left-[4%]",
     rot: "1.5deg",
-    parallax: [10, -28] as [number, number],
   },
   {
     icon: Box,
     title: "3D",
-    desc: "See the code run in 3D.",
-    pos: "absolute bottom-[4%] right-[2%]",
+    desc: "See the code run in 3D space.",
+    pos: "absolute bottom-[6%] right-[3%]",
     rot: "-3deg",
-    parallax: [36, -8] as [number, number],
   },
 ] as const;
 
@@ -55,27 +51,30 @@ function GlassCard({
 }) {
   return (
     <motion.div
-      className="w-52 sm:w-60 rounded-2xl border border-[var(--zy-border)] p-5"
+      className="w-56 sm:w-64 rounded-2xl border border-[var(--zy-border)] p-5"
       style={{
-        background: "var(--zy-surface)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.3), inset 0 0 20px rgba(162,139,255,0.08)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
+        background: "rgba(22,18,34,0.92)",
+        boxShadow:
+          "0 8px 40px rgba(0,0,0,0.55), inset 0 0 24px rgba(162,139,255,0.08), 0 0 0 1px rgba(162,139,255,0.12)",
+        backdropFilter: "blur(16px)",
+        WebkitBackdropFilter: "blur(16px)",
         ...style,
       }}
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       <div
-        className="w-10 h-10 rounded-xl border border-[var(--zy-border)] flex items-center justify-center"
-        style={{ background: "var(--zy-surface-2)" }}
+        className="w-9 h-9 rounded-xl border border-[var(--zy-border)] flex items-center justify-center"
+        style={{ background: "rgba(124,92,255,0.15)" }}
       >
-        <span style={{ color: "var(--zy-accent)" }}><Icon className="w-5 h-5" /></span>
+        <span style={{ color: "var(--zy-accent)" }}>
+          <Icon className="w-5 h-5" />
+        </span>
       </div>
       <p
-        className="text-sm font-semibold mt-3"
+        className="text-lg font-semibold mt-3"
         style={{
           color: "var(--zy-text)",
           fontFamily: "var(--font-sora), var(--font-display), sans-serif",
@@ -83,7 +82,7 @@ function GlassCard({
       >
         {title}
       </p>
-      <p className="text-xs mt-1" style={{ color: "var(--zy-muted)" }}>
+      <p className="text-sm mt-1" style={{ color: "var(--zy-muted)" }}>
         {desc}
       </p>
     </motion.div>
@@ -98,27 +97,44 @@ export function FourWaysSection() {
     offset: ["start end", "end start"],
   });
 
-  const parallaxValues = CARDS.map((c) =>
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useTransform(scrollYProgress, [0, 1], c.parallax)
-  );
+  // 4 fixed parallax transforms — hooks called at top level, NOT in .map()
+  const p0 = useTransform(scrollYProgress, [0, 1], [-40, 60]);
+  const p1 = useTransform(scrollYProgress, [0, 1], [-12, 80]);
+  const p2 = useTransform(scrollYProgress, [0, 1], [60, -60]);
+  const p3 = useTransform(scrollYProgress, [0, 1], [30, -90]);
+  const parallaxValues = [p0, p1, p2, p3];
 
   return (
     <section
       ref={sectionRef}
-      className="py-32 relative overflow-hidden"
-      style={{ background: "var(--zy-bg)" }}
+      className="relative overflow-hidden"
+      style={{
+        height: reducedMotion ? "auto" : "200vh",
+        background: "var(--zy-bg)",
+      }}
     >
-      <div className="max-w-6xl mx-auto px-6">
+      {/* Sticky inner stage */}
+      <div
+        style={{
+          position: reducedMotion ? "relative" : "sticky",
+          top: 0,
+          height: reducedMotion ? "auto" : "100vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "4rem 1.5rem",
+        }}
+      >
         {/* Headline */}
-        <div className="overflow-hidden text-center">
+        <div className="overflow-hidden text-center mb-4">
           <motion.h2
             className="text-4xl sm:text-5xl font-semibold"
             style={{
               fontFamily: "var(--font-sora), var(--font-display), sans-serif",
               color: "var(--zy-text)",
             }}
-            initial={reducedMotion ? false : { y: "100%" }}
+            initial={reducedMotion ? false : { y: "105%" }}
             whileInView={{ y: "0%" }}
             viewport={{ once: true }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
@@ -126,7 +142,8 @@ export function FourWaysSection() {
             Learn every concept{" "}
             <span
               style={{
-                fontFamily: "var(--font-instrument-serif), var(--font-serif), serif",
+                fontFamily:
+                  "var(--font-instrument-serif), var(--font-serif), serif",
                 fontStyle: "italic",
                 color: "var(--zy-muted)",
               }}
@@ -137,8 +154,7 @@ export function FourWaysSection() {
         </div>
 
         {/* Desktop: absolute positioned cards around the heading */}
-        <div className="hidden md:block relative min-h-[480px] mt-6">
-          {/* Re-render heading as a centered anchor for the cards */}
+        <div className="hidden md:block relative w-full max-w-4xl" style={{ height: "460px" }}>
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <p
               className="text-4xl font-semibold opacity-0"
@@ -167,7 +183,7 @@ export function FourWaysSection() {
         </div>
 
         {/* Mobile: 2×2 grid */}
-        <div className="grid md:hidden grid-cols-2 gap-4 mt-10">
+        <div className="grid md:hidden grid-cols-2 gap-4 mt-10 w-full max-w-sm">
           {CARDS.map((card, i) => (
             <GlassCard
               key={card.title}

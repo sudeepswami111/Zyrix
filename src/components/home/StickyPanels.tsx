@@ -136,11 +136,13 @@ function StickyPanel({
     >
       <motion.div
         ref={ref}
-        className="rounded-[28px] border border-[var(--zy-border)] overflow-hidden min-h-[70vh]"
+        className="rounded-[28px] border border-[var(--zy-border)] overflow-hidden"
         style={{
           scale,
           opacity,
-          background: "linear-gradient(135deg, var(--zy-surface) 0%, var(--zy-bg) 100%)",
+          minHeight: "100vh",
+          background:
+            "linear-gradient(135deg, #2A1B5E 0%, #180F38 50%, #0E0B16 100%)",
         }}
       >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center p-10 sm:p-16 h-full">
