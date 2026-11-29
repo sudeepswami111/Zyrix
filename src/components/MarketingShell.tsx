@@ -8,14 +8,16 @@ import { AmbientBackground } from "@/components/AmbientBackground";
 import { LenisProvider } from "@/components/LenisProvider";
 
 function getInitialTheme(): "dark" | "light" {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return "dark";
   try {
     const saved = localStorage.getItem("zyrix-marketing-theme");
     if (saved === "light" || saved === "dark") return saved;
+    // Default to system preference, fall back to dark
+    return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   } catch {
-    // Safe fallback if localStorage is unavailable
+    // Safe fallback
   }
-  return "light";
+  return "dark";
 }
 
 export function MarketingShell({ children }: { children: React.ReactNode }) {

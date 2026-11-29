@@ -7,13 +7,17 @@ import { usePrefersReducedMotion } from "@/components/usePrefersReducedMotion";
 function LetterReveal({ char, delay, reducedMotion }: { char: string; delay: number; reducedMotion: boolean }) {
   if (char === " ") return <span>&nbsp;</span>;
   return (
-    <span className="inline-block" style={{ overflow: "hidden", lineHeight: "0.9" }}>
+    <span
+      className="inline-block"
+      style={{ overflow: "clip", lineHeight: "1.0", paddingBottom: "0.08em" }}
+    >
       <motion.span
         className="inline-block"
-        initial={reducedMotion ? false : { y: "110%" }}
-        whileInView={{ y: "0%" }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
+        initial={reducedMotion ? false : { y: "108%", opacity: 0 }}
+        whileInView={{ y: "0%", opacity: 1 }}
+        viewport={{ once: true, margin: "0px 0px -60px 0px" }}
+        transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
+        style={{ willChange: "transform" }}
       >
         {char}
       </motion.span>

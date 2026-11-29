@@ -65,7 +65,21 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${fraunces.variable} ${jetbrainsMono.variable} ${bricolageGrotesque.variable} ${instrumentSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#FBF6EF] text-[#2B2521] selection:bg-[#F1E2CF] selection:text-[#C1502E]">
+      <head>
+        {/* Blocking theme-flash prevention script: runs before first paint */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('zyrix-marketing-theme');if(t==='light'){document.documentElement.style.setProperty('--_zy-flash-bg','#F3F2F7');}else{document.documentElement.style.setProperty('--_zy-flash-bg','#0E0B16');}}catch(e){document.documentElement.style.setProperty('--_zy-flash-bg','#0E0B16');}})();`,
+          }}
+        />
+      </head>
+      {/* bg-[#0E0B16] = dark marketing bg; suppressHydrationWarning on body
+          because MarketingShell reads localStorage client-side */}
+      <body
+        suppressHydrationWarning
+        className="min-h-full flex flex-col selection:bg-purple-900/40 selection:text-purple-200"
+        style={{ backgroundColor: "var(--_zy-flash-bg, #0E0B16)" }}
+      >
         <MarketingShell>{children}</MarketingShell>
       </body>
     </html>

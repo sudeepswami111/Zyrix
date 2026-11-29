@@ -161,16 +161,16 @@
   color-scheme: light;
 }
 
-/* Base resets & document defaults */
+/* Base resets & document defaults — default to dark so no flash */
 html {
   scroll-behavior: smooth;
-  background-color: #FBF6EF;
-  color: #2B2521;
+  background-color: #0E0B16;
+  color: #F1EEFA;
 }
 
 body {
-  background-color: #FBF6EF;
-  color: #2B2521;
+  background-color: #0E0B16;
+  color: #F1EEFA;
   font-family: var(--font-inter), sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

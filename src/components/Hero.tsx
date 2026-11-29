@@ -45,7 +45,7 @@ function IconPill({
   delay,
   reducedMotion,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   delay: number;
   reducedMotion: boolean;
 }) {
@@ -54,16 +54,20 @@ function IconPill({
       className="inline-flex items-center justify-center rounded-full border border-[var(--zy-border)] align-middle mx-2"
       style={{
         background: "var(--zy-surface-2)",
-        boxShadow: "inset 0 0 8px rgba(162,139,255,0.15)",
-        height: "0.85em",
-        padding: "0 0.4em",
+        boxShadow: "inset 0 0 8px rgba(162,139,255,0.2), 0 0 0 1px rgba(162,139,255,0.1)",
+        // Size to x-height of headline: use em so it scales with the h1 font-size
+        height: "0.75em",
+        minWidth: "1.4em",
+        padding: "0 0.3em",
         verticalAlign: "middle",
       }}
       initial={reducedMotion ? false : { scale: 0.5, rotate: -6, opacity: 0 }}
       animate={{ scale: 1, rotate: 0, opacity: 1 }}
       transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
     >
-      <span style={{ color: "var(--zy-accent)" }}><Icon className="w-3 h-3" /></span>
+      <span style={{ color: "var(--zy-accent)", display: "flex", alignItems: "center" }}>
+        <Icon className="w-4 h-4" strokeWidth={1.75} />
+      </span>
     </motion.span>
   );
 }

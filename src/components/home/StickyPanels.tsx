@@ -6,7 +6,6 @@ import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion"
 import { ArrowRight, TrendingUp, Layers, Zap } from "lucide-react";
 import { LiveExecutionPanel } from "@/components/LiveExecutionPanel";
 import { LearningPathVisual } from "@/components/home/LearningPathVisual";
-import { usePrefersReducedMotion } from "@/components/usePrefersReducedMotion";
 
 /* ── Data insight visual (panel 02) ──────────────────────────────── */
 function DataInsightVisual() {
@@ -194,7 +193,8 @@ function StickyPanel({
         style={{
           scale,
           opacity,
-          height: "calc(100vh - 160px)",
+          minHeight: "calc(100svh - 72px - 32px)",
+          height: "calc(100vh - 72px - 32px)",
           background:
             "linear-gradient(135deg, #2A1B5E 0%, #180F38 50%, #0E0B16 100%)",
         }}

@@ -24,12 +24,8 @@ const MODULES = [
   { icon: ScanEye,     name: "Deep Learning",       num: "08", color: "#7C5CFF", progress: 30 },
 ] as const;
 
-const STATS = [
-  { value: "8",   label: "Modules" },
-  { value: "40+", label: "Episodes" },
-  { value: "100%",label: "In-browser" },
-  { value: "0",   label: "Setup" },
-] as const;
+// Module count is the only data-backed figure
+const MODULE_COUNT = 8;
 
 export function LearningPathVisual() {
   const ref = useRef<HTMLDivElement>(null);
@@ -103,34 +99,26 @@ export function LearningPathVisual() {
         })}
       </div>
 
-      {/* ── Stats strip ── */}
+      {/* ── Stats strip — only data-backed figure: 8 modules ── */}
       <motion.div
-        className="grid grid-cols-4 gap-2 rounded-2xl border border-[var(--zy-border)] p-4"
+        className="grid grid-cols-1 gap-2 rounded-2xl border border-[var(--zy-border)] px-6 py-4"
         style={{ background: "rgba(162,139,255,0.06)" }}
         initial={{ opacity: 0, y: 10 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay: 0.5 }}
       >
-        {STATS.map((s) => (
-          <div key={s.label} className="flex flex-col items-center gap-0.5">
-            <span
-              className="text-xl font-semibold"
-              style={{
-                color: "var(--zy-accent)",
-                fontFamily: "var(--font-sora), sans-serif",
-              }}
-            >
-              {s.value}
-            </span>
-            <span
-              className="text-[10px] font-mono text-center"
-              style={{ color: "var(--zy-muted)" }}
-            >
-              {s.label}
-            </span>
-          </div>
-        ))}
+        <div className="flex items-center gap-4">
+          <span
+            className="text-3xl font-semibold"
+            style={{ color: "var(--zy-accent)", fontFamily: "var(--font-sora), sans-serif" }}
+          >
+            {MODULE_COUNT}
+          </span>
+          <span className="text-sm font-mono" style={{ color: "var(--zy-muted)" }}>
+            Modules — from Python basics to deep learning
+          </span>
+        </div>
       </motion.div>
 
       {/* ── Animated vertical line (decorative, desktop only) ── */}
