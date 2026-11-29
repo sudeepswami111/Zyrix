@@ -1,8 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { Hero } from "@/components/Hero";
-import { StatementSection } from "@/components/home/StatementSection";
-import { FourWaysSection } from "@/components/home/FourWaysSection";
+import { KeywordTransitionSection } from "@/components/home/KeywordTransitionSection";
 import { ZeroYawnStrip } from "@/components/home/ZeroYawnStrip";
 import { StickyPanels } from "@/components/home/StickyPanels";
 import { GiantWordmarkSection } from "@/components/home/GiantWordmarkSection";
@@ -23,8 +22,7 @@ export default function Home() {
       <HashRedirect />
       <IntroOverlay />
       <Hero />
-      <StatementSection />
-      <FourWaysSection />
+      <KeywordTransitionSection />
       <ZeroYawnStrip />
       <StickyPanels />
       <GiantWordmarkSection />
