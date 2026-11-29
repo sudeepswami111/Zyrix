@@ -94,7 +94,7 @@
   --zy-run-subtle: rgba(63, 224, 190, 0.12);
   --zy-false: #FF7A8F;
   --zy-false-subtle: rgba(255, 122, 143, 0.14);
-  --zy-navbar-bg: rgba(14, 11, 22, 0.84);
+  --zy-navbar-bg: rgba(14, 11, 22, 0.65);
   /* Keep orange/teal aliases so other sections don't break */
   --zy-accent-orange: var(--zy-accent);
   --zy-accent-orange-deep: var(--zy-accent-fill);
@@ -143,7 +143,7 @@
   --zy-run-subtle: rgba(25, 195, 160, 0.12);
   --zy-false: #E04D62;
   --zy-false-subtle: rgba(224, 77, 98, 0.12);
-  --zy-navbar-bg: rgba(243, 242, 247, 0.88);
+  --zy-navbar-bg: rgba(243, 242, 247, 0.75);
   --zy-accent-orange: var(--zy-accent);
   --zy-accent-orange-deep: var(--zy-accent-fill);
   --zy-accent-teal: var(--zy-data);

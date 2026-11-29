@@ -58,10 +58,14 @@ export function Navbar({ theme = "light", onToggleTheme }: NavbarProps = {}) {
         transition={{ duration: 0.25, ease: "easeOut" }}
       >
         <div
-          className="relative flex items-center gap-2 md:gap-6 px-3 md:px-4 py-2 rounded-full border border-[var(--zy-border)] backdrop-blur-md"
+          className="relative flex items-center gap-2 md:gap-6 px-3 md:px-4 py-2 rounded-full border border-[var(--zy-border)] transition-all duration-300"
           style={{
-            background: "var(--zy-navbar-bg)",
-            boxShadow: "0 4px 24px rgba(0,0,0,0.3), 0 0 0 1px rgba(162,139,255,0.08)",
+            background: scrolled ? "var(--zy-navbar-bg)" : "transparent",
+            backdropFilter: scrolled ? "blur(12px)" : "none",
+            WebkitBackdropFilter: scrolled ? "blur(12px)" : "none",
+            boxShadow: scrolled
+              ? "0 4px 24px rgba(0,0,0,0.3), 0 0 0 1px rgba(162,139,255,0.08)"
+              : "0 0 0 1px rgba(162,139,255,0.06)",
           }}
         >
           {/* Logo */}
@@ -78,11 +82,10 @@ export function Navbar({ theme = "light", onToggleTheme }: NavbarProps = {}) {
                   key={link.label}
                   href={link.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zy-accent)] ${
-                    isActive
-                      ? "bg-[var(--zy-active-subtle)] text-[var(--zy-accent)] font-semibold"
-                      : "text-[var(--zy-muted)] hover:text-[var(--zy-text)]"
-                  }`}
+                  className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zy-accent)] ${isActive
+                    ? "bg-[var(--zy-active-subtle)] text-[var(--zy-accent)] font-semibold"
+                    : "text-[var(--zy-muted)] hover:text-[var(--zy-text)]"
+                    }`}
                 >
                   {link.label}
                 </Link>
@@ -162,7 +165,7 @@ export function Navbar({ theme = "light", onToggleTheme }: NavbarProps = {}) {
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="mt-2 w-full rounded-2xl border border-[var(--zy-border)] p-4 backdrop-blur-md"
-              style={{ background: "var(--zy-navbar-bg)" }}
+              style={{ background: "var(--zy-surface)" }}
             >
               <nav className="flex flex-col gap-1" aria-label="Mobile Navigation">
                 {NAV_LINKS.map((link) => {
@@ -173,11 +176,10 @@ export function Navbar({ theme = "light", onToggleTheme }: NavbarProps = {}) {
                       href={link.href}
                       aria-current={isActive ? "page" : undefined}
                       onClick={() => setMobileOpen(false)}
-                      className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                        isActive
-                          ? "bg-[var(--zy-active-subtle)] text-[var(--zy-accent)] font-semibold"
-                          : "text-[var(--zy-text)] hover:bg-[var(--zy-surface-2)]"
-                      }`}
+                      className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive
+                        ? "bg-[var(--zy-active-subtle)] text-[var(--zy-accent)] font-semibold"
+                        : "text-[var(--zy-text)] hover:bg-[var(--zy-surface-2)]"
+                        }`}
                     >
                       {link.label}
                     </Link>
@@ -201,9 +203,6 @@ export function Navbar({ theme = "light", onToggleTheme }: NavbarProps = {}) {
           )}
         </AnimatePresence>
       </motion.header>
-
-      {/* Spacer so content doesn't hide behind fixed navbar */}
-      <div className="h-16 md:h-20" aria-hidden="true" />
     </>
   );
 }

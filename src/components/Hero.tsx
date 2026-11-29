@@ -81,11 +81,12 @@ function HeadlineLine({
   reducedMotion: boolean;
 }) {
   return (
-    <div className={`overflow-hidden ${indent}`}>
+    <div className={`overflow-hidden pb-1.5 -mb-1.5 ${indent}`}>
       <motion.div
-        initial={reducedMotion ? false : { y: "100%" }}
+        initial={reducedMotion ? false : { y: "105%" }}
         animate={{ y: "0%" }}
         transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
+        className="pb-1"
       >
         {children}
       </motion.div>
@@ -154,7 +155,7 @@ export function Hero() {
     <section
       ref={sectionRef}
       className="relative overflow-hidden"
-      style={{ minHeight: "calc(100svh - 80px)", background: "var(--zy-bg)" }}
+      style={{ minHeight: "100svh", background: "var(--zy-bg)" }}
     >
       {/* Contour art corners */}
       <ContourSVG className="pointer-events-none absolute -top-10 -right-10 w-72 h-72 opacity-70" />
@@ -184,11 +185,11 @@ export function Hero() {
       <motion.div
         style={reducedMotion ? {} : { y: contentY, opacity: contentOpacity }}
       >
-      <div className="relative z-10 max-w-7xl mx-auto px-6 pt-10 pb-24 flex flex-col items-center md:items-start">
+      <div className="relative z-10 max-w-7xl mx-auto px-6 pt-20 sm:pt-24 pb-14 flex flex-col items-center md:items-start">
 
         {/* Eyebrow chip */}
         <motion.div
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--zy-border)] text-xs font-mono tracking-widest uppercase mb-8"
+          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--zy-border)] text-xs font-mono tracking-widest uppercase mb-4 sm:mb-5"
           style={{ background: "var(--zy-surface-2)", color: "var(--zy-muted)" }}
           initial={reducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -200,7 +201,7 @@ export function Hero() {
 
         {/* h1 — three staircase lines */}
         <h1
-          className="text-5xl sm:text-6xl lg:text-7xl text-center md:text-left"
+          className="text-4xl sm:text-5xl lg:text-6xl text-center md:text-left leading-[1.08] sm:leading-[1.1]"
           style={headlineStyle}
         >
           <HeadlineLine delay={0.1} indent="md:ml-0" reducedMotion={reducedMotion}>
@@ -227,7 +228,7 @@ export function Hero() {
 
         {/* Description */}
         <motion.p
-          className="mt-6 text-lg leading-relaxed text-center md:text-left"
+          className="mt-4 sm:mt-5 text-base sm:text-lg leading-relaxed text-center md:text-left"
           style={{ color: "var(--zy-muted)", maxWidth: "56ch", fontFamily: "var(--font-figtree), var(--font-sans), sans-serif" }}
           initial={reducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -240,7 +241,7 @@ export function Hero() {
 
         {/* CTAs */}
         <motion.div
-          className="mt-8 flex flex-wrap items-center justify-center md:justify-start gap-4"
+          className="mt-6 flex flex-wrap items-center justify-center md:justify-start gap-3 sm:gap-4"
           initial={reducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.65 }}
@@ -248,14 +249,14 @@ export function Hero() {
           <MagneticLink
             href="/learn/module-1/episode-1"
             reducedMotion={reducedMotion}
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-base font-semibold text-white transition-all duration-150 active:scale-[0.98]"
+            className="inline-flex items-center gap-2 px-7 py-3 rounded-full text-base font-semibold text-white transition-all duration-150 active:scale-[0.98]"
             style={{ background: "var(--zy-accent-fill)", boxShadow: "0 2px 20px rgba(124,92,255,0.35)" }}
           >
             Start Learning <ArrowRight className="w-4 h-4" />
           </MagneticLink>
           <Link
             href="/how-we-teach"
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-base font-medium border border-[var(--zy-border)] transition-all duration-150 hover:bg-[var(--zy-surface-2)] active:scale-[0.98]"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-base font-medium border border-[var(--zy-border)] transition-all duration-150 hover:bg-[var(--zy-surface-2)] active:scale-[0.98]"
             style={{ color: "var(--zy-text)" }}
           >
             <Compass className="w-4 h-4" style={{ color: "var(--zy-data)" }} />
@@ -265,7 +266,7 @@ export function Hero() {
 
         {/* Trust chips */}
         <motion.div
-          className="mt-8 flex flex-wrap items-center justify-center md:justify-start gap-6 text-xs font-mono"
+          className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center md:justify-start gap-4 sm:gap-6 text-xs font-mono"
           style={{ color: "var(--zy-muted)" }}
           initial={reducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -291,7 +292,7 @@ export function Hero() {
 
       {/* Scroll hint */}
       <div
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+        className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5"
         aria-hidden="true"
       >
         <span

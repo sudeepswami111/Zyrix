@@ -9,7 +9,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ kicker, kickerIcon, title, intro }: PageHeaderProps) {
   return (
-    <header className="pt-10 pb-6 sm:pt-14 sm:pb-8 bg-[var(--zy-bg)] border-b border-[var(--zy-border)]/70 transition-colors duration-300">
+    <header className="pt-28 pb-8 sm:pt-32 sm:pb-12 bg-[var(--zy-bg)] border-b border-[var(--zy-border)]/70 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--zy-surface-2)] border border-[var(--zy-border)] text-xs font-mono font-medium text-[var(--zy-active-text)] shadow-xs">
