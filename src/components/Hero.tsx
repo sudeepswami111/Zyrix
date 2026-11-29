@@ -81,7 +81,7 @@ function HeadlineLine({
   reducedMotion: boolean;
 }) {
   return (
-    <div className={`overflow-hidden pb-1.5 -mb-1.5 ${indent}`}>
+    <div className={`[overflow:clip] pb-2 -mb-2 ${indent}`}>
       <motion.div
         initial={reducedMotion ? false : { y: "105%" }}
         animate={{ y: "0%" }}
@@ -218,6 +218,8 @@ export function Hero() {
                 fontFamily: "var(--font-instrument-serif), var(--font-serif), serif",
                 fontStyle: "italic",
                 color: "var(--zy-muted)",
+                paddingRight: "0.14em",
+                paddingLeft: "0.02em",
               }}
             >
               Memorize

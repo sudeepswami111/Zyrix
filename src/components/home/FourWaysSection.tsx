@@ -1,56 +1,146 @@
 "use client";
 
 import React, { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform, MotionValue } from "framer-motion";
 import { PlayCircle, BookOpen, SquareTerminal, Box } from "lucide-react";
 import { usePrefersReducedMotion } from "@/components/usePrefersReducedMotion";
 
+/* ── Card data ──────────────────────────────────────────────────────── */
 const CARDS = [
   {
     icon: PlayCircle,
     title: "Watch",
     desc: "A narrated walkthrough of every concept.",
-    pos: "absolute top-[6%] left-[2%]",
-    rot: "-2deg",
+    // Final resting position (desktop absolute layout)
+    finalLeft: "2%",
+    finalTop: "10%",
+    finalRotate: -2,
+    // Drop-in params
+    stagger: 0.00,       // offset in q
+    dropRot: -12,        // starting rotation in degrees
   },
   {
     icon: BookOpen,
     title: "Story",
     desc: "Learn through Asha's story.",
-    pos: "absolute top-[6%] right-[2%]",
-    rot: "2.5deg",
+    finalRight: "2%",
+    finalTop: "10%",
+    finalRotate: 2.5,
+    stagger: 0.05,
+    dropRot: 12,
   },
   {
     icon: SquareTerminal,
     title: "Sandbox",
     desc: "Run real Python in your browser.",
-    pos: "absolute bottom-[6%] left-[4%]",
-    rot: "1.5deg",
+    finalLeft: "4%",
+    finalBottom: "10%",
+    finalRotate: 1.5,
+    stagger: 0.10,
+    dropRot: -8,
   },
   {
     icon: Box,
     title: "3D",
-    desc: "See the code run in 3D space.",
-    pos: "absolute bottom-[6%] right-[3%]",
-    rot: "-3deg",
+    desc: "See the code run in 3D.",
+    finalRight: "3%",
+    finalBottom: "10%",
+    finalRotate: -3,
+    stagger: 0.15,
+    dropRot: 10,
   },
 ] as const;
 
-function GlassCard({
+/* ── Mobile card — hooks at top-level, NOT inside .map() ───────────── */
+function MobileDropCard({
+  card,
+  smoothQ,
+}: {
+  card: (typeof CARDS)[number];
+  smoothQ: MotionValue<number>;
+}) {
+  const { stagger, dropRot, finalRotate, icon: Icon, title, desc } = card;
+  const dropStart = Math.min(0.10 + stagger, 0.95);
+  const dropEnd   = Math.min(0.55 + stagger, 1.0);
+  const y       = useTransform(smoothQ, [dropStart, dropEnd], [-120, 0]);
+  const opacity = useTransform(smoothQ, [dropStart, dropStart + 0.1], [0, 1]);
+  const rotate  = useTransform(smoothQ, [dropStart, dropEnd], [dropRot, finalRotate]);
+  return (
+    <motion.div style={{ y, opacity, rotate }}>
+      <CardInner icon={Icon} title={title} desc={desc} />
+    </motion.div>
+  );
+}
+
+/* ── Desktop card — hooks called at component top-level ──────────────── */
+function DropCard({
+  card,
+  smoothQ,
+  reducedMotion,
+}: {
+  card: (typeof CARDS)[number];
+  smoothQ: MotionValue<number>;
+  reducedMotion: boolean;
+}) {
+  const { icon: Icon, title, desc, stagger, dropRot, finalRotate } = card;
+
+  // Drop-in phase: 0.10+stagger → 0.55+stagger, clamped to [0,1]
+  const dropStart = Math.min(0.10 + stagger, 0.95);
+  const dropEnd   = Math.min(0.55 + stagger, 1.0);
+
+  const y       = useTransform(smoothQ, [dropStart, dropEnd], [-260, 0]);
+  const opacity = useTransform(smoothQ, [dropStart, dropStart + 0.08], [0, 1]);
+  const rotate  = useTransform(smoothQ, [dropStart, dropEnd], [dropRot, finalRotate]);
+
+  // Parallax phase: 0.55 → 1.00
+  const parallaxRange = card.title === "Watch" || card.title === "Story" ? [-40, 40] : [40, -40];
+  const parallaxY = useTransform(smoothQ, [0.55, 1.0], parallaxRange);
+
+  const finalStyle: React.CSSProperties = {
+    position: "absolute" as const,
+    ...("finalLeft" in card ? { left: card.finalLeft } : {}),
+    ...("finalRight" in card ? { right: card.finalRight } : {}),
+    ...("finalTop" in card ? { top: card.finalTop } : {}),
+    ...("finalBottom" in card ? { bottom: card.finalBottom } : {}),
+  };
+
+  if (reducedMotion) {
+    return (
+      <div
+        style={{ ...finalStyle, transform: `rotate(${finalRotate}deg)` }}
+        className="w-56 sm:w-64"
+      >
+        <CardInner icon={Icon} title={title} desc={desc} />
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      style={{
+        ...finalStyle,
+        y: parallaxY,
+        rotate,
+        opacity,
+        translateY: y,
+      }}
+    >
+      <CardInner icon={Icon} title={title} desc={desc} />
+    </motion.div>
+  );
+}
+
+function CardInner({
   icon: Icon,
   title,
   desc,
-  style,
-  delay,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   desc: string;
-  style?: React.CSSProperties;
-  delay: number;
 }) {
   return (
-    <motion.div
+    <div
       className="w-56 sm:w-64 rounded-2xl border border-[var(--zy-border)] p-5"
       style={{
         background: "rgba(22,18,34,0.92)",
@@ -58,12 +148,7 @@ function GlassCard({
           "0 8px 40px rgba(0,0,0,0.55), inset 0 0 24px rgba(162,139,255,0.08), 0 0 0 1px rgba(162,139,255,0.12)",
         backdropFilter: "blur(16px)",
         WebkitBackdropFilter: "blur(16px)",
-        ...style,
       }}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       <div
         className="w-9 h-9 rounded-xl border border-[var(--zy-border)] flex items-center justify-center"
@@ -85,113 +170,124 @@ function GlassCard({
       <p className="text-sm mt-1" style={{ color: "var(--zy-muted)" }}>
         {desc}
       </p>
-    </motion.div>
+    </div>
   );
 }
 
+/* ── Main FourWaysSection ───────────────────────────────────────────── */
 export function FourWaysSection() {
-  const reducedMotion = usePrefersReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
+
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ["start end", "end start"],
+    offset: ["start start", "end end"],
   });
 
-  // 4 fixed parallax transforms — hooks called at top level, NOT in .map()
-  const p0 = useTransform(scrollYProgress, [0, 1], [-40, 60]);
-  const p1 = useTransform(scrollYProgress, [0, 1], [-12, 80]);
-  const p2 = useTransform(scrollYProgress, [0, 1], [60, -60]);
-  const p3 = useTransform(scrollYProgress, [0, 1], [30, -90]);
-  const parallaxValues = [p0, p1, p2, p3];
+  const smoothQ = useSpring(scrollYProgress, { stiffness: 120, damping: 24, restDelta: 0.001 });
+
+  // Headline: drops in from above at q = 0.00 → 0.25
+  const headlineY       = useTransform(smoothQ, [0.0, 0.25], [-140, 0]);
+  const headlineOpacity = useTransform(smoothQ, [0.0, 0.18], [0, 1]);
+  const headlineBlur    = useTransform(smoothQ, [0.0, 0.25], [8, 0]);
+
+  if (reduced) {
+    return (
+      <section style={{ background: "var(--zy-bg)", position: "relative" }} aria-label="Learn every concept visually">
+        <div className="max-w-6xl mx-auto px-6 py-24">
+          <h2
+            className="text-4xl sm:text-5xl font-semibold text-center mb-16"
+            style={{ fontFamily: "var(--font-sora), var(--font-display), sans-serif", color: "var(--zy-text)" }}
+          >
+            Learn every concept{" "}
+            <span style={{ fontFamily: "var(--font-instrument-serif), var(--font-serif), serif", fontStyle: "italic", color: "var(--zy-muted)", paddingRight: "0.12em" }}>
+              visually
+            </span>
+          </h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {CARDS.map((card) => (
+              <CardInner key={card.title} icon={card.icon} title={card.title} desc={card.desc} />
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden"
+      aria-label="Learn every concept visually"
       style={{
-        height: reducedMotion ? "auto" : "200vh",
+        height: "220vh",
         background: "var(--zy-bg)",
+        position: "relative",
       }}
     >
-      {/* Sticky inner stage */}
+      {/* Sticky stage */}
       <div
         style={{
-          position: reducedMotion ? "relative" : "sticky",
+          position: "sticky",
           top: 0,
-          height: reducedMotion ? "auto" : "100vh",
+          height: "100vh",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          padding: "4rem 1.5rem",
+          overflow: "hidden",
         }}
       >
-        {/* Headline */}
-        <div className="overflow-hidden text-center mb-4">
-          <motion.h2
+        {/* Headline — drops in from above, sits in FRONT of cards (z-index) */}
+        <motion.div
+          className="relative z-20 text-center mb-6 px-6"
+          style={{
+            y: headlineY,
+            opacity: headlineOpacity,
+            filter: useTransform(headlineBlur, (v: number) => `blur(${v}px)`),
+          }}
+        >
+          <h2
             className="text-4xl sm:text-5xl font-semibold"
             style={{
               fontFamily: "var(--font-sora), var(--font-display), sans-serif",
               color: "var(--zy-text)",
             }}
-            initial={reducedMotion ? false : { y: "105%" }}
-            whileInView={{ y: "0%" }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           >
             Learn every concept{" "}
             <span
               style={{
-                fontFamily:
-                  "var(--font-instrument-serif), var(--font-serif), serif",
+                fontFamily: "var(--font-instrument-serif), var(--font-serif), serif",
                 fontStyle: "italic",
                 color: "var(--zy-muted)",
+                paddingRight: "0.12em",
+                paddingLeft: "0.02em",
               }}
             >
               visually
             </span>
-          </motion.h2>
-        </div>
+          </h2>
+        </motion.div>
 
-        {/* Desktop: absolute positioned cards around the heading */}
-        <div className="hidden md:block relative w-full max-w-4xl" style={{ height: "460px" }}>
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <p
-              className="text-4xl font-semibold opacity-0"
-              style={{ fontFamily: "var(--font-sora), sans-serif" }}
-            >
-              Learn every concept visually
-            </p>
-          </div>
-          {CARDS.map((card, i) => (
-            <motion.div
+        {/* Desktop: absolute card cloud BEHIND the headline */}
+        <div
+          className="hidden md:block relative w-full max-w-4xl z-10"
+          style={{ height: "460px" }}
+          aria-hidden="true"
+        >
+          {CARDS.map((card) => (
+            <DropCard
               key={card.title}
-              className={card.pos}
-              style={{
-                rotate: card.rot,
-                y: reducedMotion ? 0 : parallaxValues[i],
-              }}
-            >
-              <GlassCard
-                icon={card.icon}
-                title={card.title}
-                desc={card.desc}
-                delay={i * 0.12}
-              />
-            </motion.div>
+              card={card}
+              smoothQ={smoothQ}
+              reducedMotion={false}
+            />
           ))}
         </div>
 
         {/* Mobile: 2×2 grid */}
-        <div className="grid md:hidden grid-cols-2 gap-4 mt-10 w-full max-w-sm">
-          {CARDS.map((card, i) => (
-            <GlassCard
-              key={card.title}
-              icon={card.icon}
-              title={card.title}
-              desc={card.desc}
-              delay={i * 0.1}
-            />
+        <div className="grid md:hidden grid-cols-2 gap-4 mt-8 w-full max-w-sm px-4">
+          {CARDS.map((card) => (
+            <MobileDropCard key={card.title} card={card} smoothQ={smoothQ} />
           ))}
         </div>
       </div>
