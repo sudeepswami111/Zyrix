@@ -249,14 +249,17 @@ function PlainWord({
   smoothP: MotionValue<number>;
 }) {
   // Light-up 0.00 → 0.40
-  const litStart   = (wordIdx / (TOTAL_WORDS - 1)) * PHASE1_P_END;
-  const litEnd     = Math.min(litStart + 0.04, PHASE1_P_END);
+  // Use a constant delta so litStart < litEnd is strictly preserved even for the last word
+  const P_DELTA  = 0.025;
+  const litStart = (wordIdx / (TOTAL_WORDS - 1)) * (PHASE1_P_END - P_DELTA);
+  const litEnd   = litStart + P_DELTA;
   const litOpacity = useTransform(smoothP, [litStart, litEnd], [0.15, 1]);
 
   // Fade-out wave: ALL plain words clear out before 0.58
   // Wave runs 0.48 → 0.58, left-to-right staggered
-  const fadeStart   = 0.48 + (waveIdx / Math.max(TOTAL_PLAIN - 1, 1)) * (0.58 - 0.48);
-  const fadeEnd     = Math.min(fadeStart + 0.03, 0.59);
+  const FADE_DELTA  = 0.02;
+  const fadeStart   = 0.48 + (waveIdx / Math.max(TOTAL_PLAIN - 1, 1)) * (0.58 - 0.48 - FADE_DELTA);
+  const fadeEnd     = fadeStart + FADE_DELTA;
   const fadeOpacity = useTransform(smoothP, [fadeStart, fadeEnd], [1, 0]);
   const fadeY       = useTransform(smoothP, [fadeStart, fadeEnd], [0, 8]);
   const fadeBlur    = useTransform(smoothP, [fadeStart, fadeEnd], [0, 4]);
@@ -473,9 +476,10 @@ function TravelWord({
   const startScale = PARA_SIZE / CARD_SIZE; // ≈ 1.14
 
   // Light-up phase matches paragraph word
+  const P_DELTA  = 0.025;
   const wordIdx  = RAW_WORDS.findIndex((w) => w.kw === kw.id);
-  const litStart = (wordIdx / (TOTAL_WORDS - 1)) * PHASE1_P_END;
-  const litEnd   = Math.min(litStart + 0.04, PHASE1_P_END);
+  const litStart = (wordIdx / (TOTAL_WORDS - 1)) * (PHASE1_P_END - P_DELTA);
+  const litEnd   = litStart + P_DELTA;
   const litOpacity = useTransform(smoothP, [litStart, litEnd], [0.15, 1]);
 
   // Keep opacity=1 from lit through drop; fade-out of plain words doesn't apply
