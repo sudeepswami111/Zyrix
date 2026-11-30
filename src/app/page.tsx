@@ -23,6 +23,8 @@ export default function Home() {
       <IntroOverlay />
       <Hero />
       <KeywordTransitionSection />
+      {/* 10vh buffer so Zero-Yawn strip only begins after stage is completely empty */}
+      <div className="relative z-30 h-[10vh]" style={{ background: "var(--zy-bg)" }} aria-hidden="true" />
       <ZeroYawnStrip />
       <StickyPanels />
       <GiantWordmarkSection />

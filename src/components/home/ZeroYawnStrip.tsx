@@ -19,8 +19,8 @@ const HIGHLIGHTED = new Set(["Z", "R", "I", "X"]);
 export function ZeroYawnStrip() {
   return (
     <section
-      className="py-16 sm:py-20 border-y border-[var(--zy-border)]"
-      style={{ background: "var(--zy-surface)" }}
+      className="relative z-30 py-16 sm:py-20 border-y border-[var(--zy-border)]"
+      style={{ background: "var(--zy-bg)", backgroundColor: "var(--zy-bg)" }}
     >
       <div className="max-w-7xl mx-auto px-6">
         {/* Phrase heading */}
