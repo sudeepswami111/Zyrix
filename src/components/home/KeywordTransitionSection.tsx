@@ -1,28 +1,31 @@
 "use client";
 
 /**
- * KeywordTransitionSection  (v3 — polish pass)
- * ─────────────────────────────────────────────
- * One 480 vh pinned-scroll sequence.
- * Four paragraph keywords physically travel to become the card titles.
+ * KeywordTransitionSection (v4 — straight-down drop & centered row layout)
+ * ────────────────────────────────────────────────────────────────────────
+ * One 480vh pinned-scroll sequence.
+ * Top region: Paragraph lights up, then fades out completely.
+ * Middle: Open clearance for words to drop straight down.
+ * Bottom region: Single centered row of 4 cards (Watch, Story, Sandbox, 3D).
  *
  * Timeline (p = scroll progress 0 → 1):
- *   0.00–0.40  paragraph words light up left-to-right
- *   0.40–0.50  hold (all lit)
- *   0.48–0.58  ALL non-keyword words fade out (wave: blur+y+opacity=0)
- *              label fades with them — stage clear before drop
- *   0.58–0.88  keywords drop, staggered:
- *              Watch 0.58–0.70, Story 0.63–0.75, Sandbox 0.68–0.80, 3D 0.73–0.88
- *              gravity easing vertical, ease-out horizontal, 4% bounce, motion blur
- *   0.82–0.95  cards form, headline drops in
- *   0.95–1.00  hold + parallax
+ *   0.00–0.36  Paragraph words light up left-to-right
+ *   0.36–0.44  Hold (fully lit)
+ *   0.44–0.54  ALL non-keyword words, label, and BarChart3 pill fade out completely
+ *   0.54–0.60  Anticipation: 4 keywords lift -8px, scale * 1.08, glow slightly
+ *   0.60–0.88  Drops: Watch 0.60–0.70, Story 0.66–0.76, Sandbox 0.72–0.82, 3D 0.78–0.88
+ *              Horizontal finishes by t=0.6, gravity drop straight down, 4% bounce
+ *   0.70–0.92  Cards form as each word lands (scale 0.94→1, opacity 0→1, tilt ±2deg)
+ *   0.88–0.95  Headline drops into top region from above (-80px to 0, blur 6px to 0)
+ *   0.95–0.97  Hold
+ *   0.97–1.00  Stage content fades & lifts (-40px, opacity 0) — never slides under navbar
  */
 
 import React, {
   useRef,
-  useEffect,
   useState,
   useCallback,
+  useEffect,
   useLayoutEffect,
 } from "react";
 import {
@@ -118,7 +121,7 @@ const RAW_WORDS: WordDef[] = [
 ];
 
 const TOTAL_WORDS = RAW_WORDS.length;
-const PHASE1_P_END = 0.40;
+const PHASE1_P_END = 0.36;
 const PLAIN_WORDS  = RAW_WORDS.filter((w) => w.kw < 0);
 const TOTAL_PLAIN  = PLAIN_WORDS.length;
 
@@ -132,11 +135,11 @@ const KEYWORDS = [
     Icon: PlayCircle,
     cardDesc: "A narrated walkthrough of every concept.",
     tilt: -2,
-    dropStart: 0.58,
+    waveY: 0,
+    dropStart: 0.60,
     dropEnd:   0.70,
-    cardStart: 0.82,
-    cardEnd:   0.93,
-    parallaxDir: -1 as const,
+    cardStart: 0.68,
+    cardEnd:   0.75,
   },
   {
     id: 1,
@@ -144,12 +147,12 @@ const KEYWORDS = [
     punct: "",
     Icon: BookOpen,
     cardDesc: "Learn through Asha's story.",
-    tilt: 2.5,
-    dropStart: 0.63,
-    dropEnd:   0.75,
-    cardStart: 0.84,
-    cardEnd:   0.94,
-    parallaxDir: 1 as const,
+    tilt: 2,
+    waveY: 20,
+    dropStart: 0.66,
+    dropEnd:   0.76,
+    cardStart: 0.74,
+    cardEnd:   0.81,
   },
   {
     id: 2,
@@ -157,12 +160,12 @@ const KEYWORDS = [
     punct: "",
     Icon: SquareTerminal,
     cardDesc: "Run real Python in your browser.",
-    tilt: 1.5,
-    dropStart: 0.68,
-    dropEnd:   0.80,
-    cardStart: 0.86,
-    cardEnd:   0.95,
-    parallaxDir: -1 as const,
+    tilt: -2,
+    waveY: 0,
+    dropStart: 0.72,
+    dropEnd:   0.82,
+    cardStart: 0.80,
+    cardEnd:   0.87,
   },
   {
     id: 3,
@@ -170,26 +173,16 @@ const KEYWORDS = [
     punct: "",
     Icon: Box,
     cardDesc: "See the code run in 3D space.",
-    tilt: -3,
-    dropStart: 0.73,
+    tilt: 2,
+    waveY: 20,
+    dropStart: 0.78,
     dropEnd:   0.88,
-    cardStart: 0.88,
-    cardEnd:   0.96,
-    parallaxDir: 1 as const,
+    cardStart: 0.86,
+    cardEnd:   0.93,
   },
 ] as const;
 
 type KeywordDef = (typeof KEYWORDS)[number];
-
-// Desktop card positions: left/right/top/bottom as % of stage
-// Arranged: Watch top-left, Story top-right, Sandbox bottom-left, 3D bottom-right
-// ~8% side margins, below the headline (~38% from top)
-const CARD_POS = [
-  { left: "8%",  top: "42%" },   // Watch top-left
-  { right: "8%", top: "42%" },   // Story top-right
-  { left: "8%",  top: "66%" },   // Sandbox bottom-left
-  { right: "8%", top: "66%" },   // 3D bottom-right
-] as const;
 
 /* ─────────────────────────── helpers ────────────────────────────────────── */
 
@@ -214,7 +207,7 @@ function ContourBg() {
       aria-hidden="true"
       className="zy-motion-drift pointer-events-none absolute inset-0 w-full h-full"
       style={{
-        opacity: 0.07,
+        opacity: 0.06,
         animation: "zy-contour-drift 100s linear infinite",
       }}
     >
@@ -248,23 +241,20 @@ function PlainWord({
   waveIdx: number;
   smoothP: MotionValue<number>;
 }) {
-  // Light-up 0.00 → 0.40
-  // Use a constant delta so litStart < litEnd is strictly preserved even for the last word
-  const P_DELTA  = 0.025;
+  // Light-up 0.00 → 0.36
+  const P_DELTA  = 0.02;
   const litStart = (wordIdx / (TOTAL_WORDS - 1)) * (PHASE1_P_END - P_DELTA);
   const litEnd   = litStart + P_DELTA;
   const litOpacity = useTransform(smoothP, [litStart, litEnd], [0.15, 1]);
 
-  // Fade-out wave: ALL plain words clear out before 0.58
-  // Wave runs 0.48 → 0.58, left-to-right staggered
+  // Fade-out wave 0.44 → 0.54: ALL plain words fade out completely before 0.54
   const FADE_DELTA  = 0.02;
-  const fadeStart   = 0.48 + (waveIdx / Math.max(TOTAL_PLAIN - 1, 1)) * (0.58 - 0.48 - FADE_DELTA);
+  const fadeStart   = 0.44 + (waveIdx / Math.max(TOTAL_PLAIN - 1, 1)) * (0.54 - 0.44 - FADE_DELTA);
   const fadeEnd     = fadeStart + FADE_DELTA;
   const fadeOpacity = useTransform(smoothP, [fadeStart, fadeEnd], [1, 0]);
   const fadeY       = useTransform(smoothP, [fadeStart, fadeEnd], [0, 8]);
   const fadeBlur    = useTransform(smoothP, [fadeStart, fadeEnd], [0, 4]);
 
-  // Combined
   const opacity = useTransform(
     [litOpacity, fadeOpacity] as MotionValue<number>[],
     ([l, f]: number[]) => l * f
@@ -288,10 +278,6 @@ function PlainWord({
 
 /* ─────────────────────────── KeywordPlaceholder ────────────────────────── */
 
-/**
- * Invisible span that holds space in the paragraph for the travelling word.
- * Width is set to match pill + word at paragraph font size.
- */
 const KeywordPlaceholder = React.forwardRef<
   HTMLSpanElement,
   { label: string; punct: string; Icon: React.ComponentType<{ className?: string }> }
@@ -307,13 +293,12 @@ const KeywordPlaceholder = React.forwardRef<
         color: "transparent",
         userSelect: "none",
         marginRight: "0.3em",
-        // Align sizing with the overlay word (pill + gap + text)
         gap: "0.3em",
         verticalAlign: "middle",
+        pointerEvents: "none",
       }}
       aria-hidden="true"
     >
-      {/* Invisible pill placeholder */}
       <span style={{ display: "inline-flex", width: "1.1rem", height: "1.1rem", flexShrink: 0 }}>
         <Icon className="w-2.5 h-2.5" />
       </span>
@@ -322,142 +307,150 @@ const KeywordPlaceholder = React.forwardRef<
   );
 });
 
-/* ─────────────────────────── MobileCard ───────────────────────────────── */
-
-function MobileCard({ kw, smoothP }: { kw: KeywordDef; smoothP: MotionValue<number> }) {
-  const scale   = useTransform(smoothP, [kw.cardStart, kw.cardEnd], [0.94, 1]);
-  const opacity = useTransform(smoothP, [kw.cardStart, kw.cardEnd], [0, 1]);
-  const descOp  = useTransform(smoothP, [kw.cardStart + 0.04, kw.cardEnd], [0, 1]);
-
-  return (
-    <motion.div style={{ scale, opacity }}>
-      <div
-        className="rounded-2xl border p-4"
-        style={{
-          borderColor: "rgba(162,139,255,0.4)",
-          background: "rgba(22,18,34,0.94)",
-          boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
-        }}
-      >
-        <div
-          className="w-10 h-10 rounded-xl border flex items-center justify-center mb-3"
-          style={{ background: "rgba(124,92,255,0.15)", borderColor: "rgba(162,139,255,0.3)" }}
-        >
-          <span style={{ color: "var(--zy-accent)" }}><kw.Icon className="w-5 h-5" /></span>
-        </div>
-        <p className="text-xl font-semibold mb-1" style={{ fontFamily: "var(--font-sora), sans-serif", color: "var(--zy-text)" }}>
-          {kw.label}
-        </p>
-        <motion.p className="text-sm" style={{ color: "var(--zy-muted)", opacity: descOp }}>
-          {kw.cardDesc}
-        </motion.p>
-      </div>
-    </motion.div>
-  );
-}
-
 /* ─────────────────────────── DesktopCard ──────────────────────────────── */
 
 function DesktopCard({
   kw,
   smoothP,
-  titleSlotRef,
+  titleAnchorRef,
 }: {
   kw: KeywordDef;
   smoothP: MotionValue<number>;
-  titleSlotRef: React.RefCallback<HTMLDivElement>;
+  titleAnchorRef: React.RefCallback<HTMLDivElement>;
 }) {
-  const scale    = useTransform(smoothP, [kw.cardStart, kw.cardEnd], [0.94, 1]);
-  const opacity  = useTransform(smoothP, [kw.cardStart, kw.cardEnd], [0, 1]);
-  const descOp   = useTransform(smoothP, [kw.cardStart + 0.04, kw.cardEnd], [0, 1]);
-  const parallaxY = useTransform(
-    smoothP,
-    [0.92, 1.0],
-    kw.parallaxDir === -1 ? [-28, 28] : [28, -28]
-  );
+  const scale    = useTransform(smoothP, [kw.cardStart, kw.cardEnd], [0.94, 1.0]);
+  const opacity  = useTransform(smoothP, [kw.cardStart, kw.cardEnd], [0, 1.0]);
+  const descOp   = useTransform(smoothP, [kw.cardStart + 0.02, kw.cardEnd], [0, 1.0]);
 
   return (
-    <motion.div
-      style={{
-        scale,
-        opacity,
-        rotate: kw.tilt,
-        y: parallaxY,
-        transformOrigin: "center center",
-      }}
+    <div
+      className="relative flex-1 min-w-[240px] max-w-[260px] min-h-[170px]"
+      style={{ marginTop: `${kw.waveY}px` }}
     >
+      {/* Static anchor for measuring endRect — completely immune to card animation */}
       <div
+        ref={titleAnchorRef}
+        className="absolute left-6 top-[76px] h-8 w-44 pointer-events-none opacity-0"
+        aria-hidden="true"
+      />
+
+      {/* Animated card surface */}
+      <motion.div
         style={{
-          width: "280px",
-          minHeight: "170px",
-          borderRadius: "20px",
-          border: "1px solid rgba(162,139,255,0.4)",
-          padding: "24px",
-          background: "rgba(22,18,34,0.94)",
-          boxShadow: "0 12px 48px rgba(0,0,0,0.6), inset 0 0 32px rgba(162,139,255,0.06), 0 0 0 1px rgba(162,139,255,0.1)",
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
+          scale,
+          opacity,
+          rotate: kw.tilt,
+          transformOrigin: "center center",
+          background: "rgba(22, 18, 34, 0.94)",
+          borderColor: "rgba(162, 139, 255, 0.4)",
+          boxShadow:
+            "0 12px 40px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(162, 139, 255, 0.06), 0 0 0 1px rgba(162, 139, 255, 0.1)",
         }}
+        className="rounded-2xl border p-6 backdrop-blur-xl"
       >
-        {/* Icon tile 40px */}
+        {/* 40px icon tile */}
         <div
+          className="w-10 h-10 rounded-xl mb-3 flex items-center justify-center border"
           style={{
-            width: "40px",
-            height: "40px",
-            borderRadius: "12px",
-            border: "1px solid rgba(162,139,255,0.3)",
-            background: "rgba(124,92,255,0.15)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            marginBottom: "14px",
+            background: "rgba(124, 92, 255, 0.15)",
+            borderColor: "rgba(162, 139, 255, 0.3)",
           }}
         >
-          <span style={{ color: "var(--zy-accent)" }}><kw.Icon className="w-5 h-5" /></span>
+          <span style={{ color: "var(--zy-accent)" }}>
+            <kw.Icon className="w-5 h-5" />
+          </span>
         </div>
 
-        {/* Title slot — invisible; overlay word sits here */}
+        {/* Title slot: height 32px (invisible placeholder so real card layout reserves exact slot) */}
         <div
-          ref={titleSlotRef}
+          className="h-8 mb-2 opacity-0 select-none pointer-events-none"
           style={{
             fontFamily: "var(--font-sora), var(--font-display), sans-serif",
             fontWeight: 600,
             fontSize: "28px",
-            lineHeight: 1.1,
-            color: "transparent",
-            userSelect: "none",
-            marginBottom: "8px",
-            // height matches overlay at 28px
-            minHeight: "32px",
+            lineHeight: "32px",
           }}
           aria-hidden="true"
         >
           {kw.label}
         </div>
 
-        {/* Descriptor 15px */}
+        {/* Descriptor: 15px in muted color, exactly 8px below title */}
         <motion.p
           style={{
+            opacity: descOp,
             color: "var(--zy-muted)",
             fontSize: "15px",
-            lineHeight: 1.5,
-            opacity: descOp,
+            lineHeight: 1.45,
+            fontFamily: "var(--font-figtree), var(--font-sans), sans-serif",
           }}
         >
           {kw.cardDesc}
         </motion.p>
-      </div>
-    </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+/* ─────────────────────────── MobileCard ───────────────────────────────── */
+
+function MobileCard({
+  kw,
+  smoothP,
+  titleAnchorRef,
+}: {
+  kw: KeywordDef;
+  smoothP: MotionValue<number>;
+  titleAnchorRef: React.RefCallback<HTMLDivElement>;
+}) {
+  const scale   = useTransform(smoothP, [kw.cardStart, kw.cardEnd], [0.94, 1.0]);
+  const opacity = useTransform(smoothP, [kw.cardStart, kw.cardEnd], [0, 1.0]);
+  const descOp  = useTransform(smoothP, [kw.cardStart + 0.02, kw.cardEnd], [0, 1.0]);
+
+  return (
+    <div className="relative w-full">
+      <div
+        ref={titleAnchorRef}
+        className="absolute left-4 top-[64px] h-7 w-36 pointer-events-none opacity-0"
+        aria-hidden="true"
+      />
+      <motion.div
+        style={{
+          scale,
+          opacity,
+          background: "rgba(22, 18, 34, 0.94)",
+          borderColor: "rgba(162, 139, 255, 0.4)",
+          boxShadow: "0 6px 24px rgba(0, 0, 0, 0.5)",
+        }}
+        className="rounded-2xl border p-4"
+      >
+        <div
+          className="w-9 h-9 rounded-xl border flex items-center justify-center mb-2.5"
+          style={{
+            background: "rgba(124, 92, 255, 0.15)",
+            borderColor: "rgba(162, 139, 255, 0.3)",
+          }}
+        >
+          <span style={{ color: "var(--zy-accent)" }}>
+            <kw.Icon className="w-4 h-4" />
+          </span>
+        </div>
+        <div className="h-7 mb-1 opacity-0 select-none pointer-events-none text-xl font-semibold" aria-hidden="true">
+          {kw.label}
+        </div>
+        <motion.p
+          style={{ opacity: descOp, color: "var(--zy-muted)" }}
+          className="text-xs leading-snug"
+        >
+          {kw.cardDesc}
+        </motion.p>
+      </motion.div>
+    </div>
   );
 }
 
 /* ─────────────────────────── TravelWord ────────────────────────────────── */
 
-/**
- * The keyword word that travels from paragraph spot to card title spot.
- * Uses gravity easing for vertical and ease-out for horizontal.
- * All hooks called unconditionally.
- */
 function TravelWord({
   kw,
   smoothP,
@@ -469,55 +462,157 @@ function TravelWord({
   startRect: Rect | null;
   endRect: Rect | null;
 }) {
-  // Overlay renders at card-title size (28px); paragraph font is ~32px (desktop)
-  // so scale down at start to match paragraph visual size
-  const CARD_SIZE  = 28; // px — card title font-size
-  const PARA_SIZE  = 32; // px — paragraph font-size on desktop (clamp result ≈ 32)
+  const CARD_SIZE = 28;
+  const PARA_SIZE = 32;
   const startScale = PARA_SIZE / CARD_SIZE; // ≈ 1.14
 
-  // Light-up phase matches paragraph word
-  const P_DELTA  = 0.025;
-  const wordIdx  = RAW_WORDS.findIndex((w) => w.kw === kw.id);
-  const litStart = (wordIdx / (TOTAL_WORDS - 1)) * (PHASE1_P_END - P_DELTA);
-  const litEnd   = litStart + P_DELTA;
-  const litOpacity = useTransform(smoothP, [litStart, litEnd], [0.15, 1]);
-
-  // Keep opacity=1 from lit through drop; fade-out of plain words doesn't apply
-  // Pill rotation on lit
-  const pillRotate = useTransform(smoothP, [litStart, litEnd], [-12, 0]);
+  // Light-up phase (0.00 to 0.36)
+  const P_DELTA = 0.02;
+  const wordIdx = RAW_WORDS.findIndex((w) => w.kw === kw.id);
+  const litStart = (wordIdx / (TOTAL_WORDS - 1)) * (0.36 - P_DELTA);
+  const litEnd = litStart + P_DELTA;
 
   const { dropStart, dropEnd } = kw;
 
-  // Bounce: overshoot ~4% at landing, then settle
-  // t goes 0→1 over dropStart→dropEnd
-  const mid   = dropStart + (dropEnd - dropStart) * 0.78;
-  const after = Math.min(dropEnd + 0.03, 1.0);
-  const tDrop = useTransform(
-    smoothP,
-    [dropStart, mid, dropEnd, after],
-    [0, 0.82, 1.04, 1.0],
-    { clamp: true }
-  );
+  const transformValues = useTransform(smoothP, (p: number) => {
+    // 1. Initial light-up
+    let litOp = 0.15;
+    let pillRot = -12;
+    if (p >= litEnd) {
+      litOp = 1;
+      pillRot = 0;
+    } else if (p > litStart) {
+      const frac = (p - litStart) / (litEnd - litStart);
+      litOp = 0.15 + 0.85 * frac;
+      pillRot = -12 + 12 * frac;
+    }
 
-  const dx = endRect ? endRect.left - (startRect?.left ?? 0) : 0;
-  const dy = endRect ? endRect.top  - (startRect?.top  ?? 0) : 0;
+    if (!startRect || !endRect) {
+      return {
+        x: 0,
+        y: 0,
+        scale: startScale,
+        blur: 0,
+        litOp,
+        pillRot,
+        pillOp: 1,
+        accentOp: 1,
+        textOp: 0,
+        glow: 0,
+        zIndex: 30,
+      };
+    }
 
-  // Vertical: gravity easing (ease-in, so fast at end) — approximate by using
-  // a quadratic: tVertical = t^2  (tDrop is already a proxy)
-  // For the motion-blur we drive blur off |velocity|: peak at mid drop.
-  const travelX = useTransform(tDrop, (t: number) => dx * Math.min(t, 1));
-  // Gravity easing for Y: square the t for acceleration
-  const travelY = useTransform(tDrop, (t: number) => dy * Math.pow(Math.min(t, 1), 1.6));
-  const travelScale = useTransform(tDrop, (t: number) => startScale + (1 - startScale) * Math.min(t, 1));
+    const dx = endRect.left - startRect.left;
+    const dy = endRect.top  - startRect.top;
 
-  // Motion blur: peaks at ~0.5 through drop range
-  const blurAmount = useTransform(
-    smoothP,
-    [dropStart, dropStart + (dropEnd - dropStart) * 0.5, dropEnd],
-    [0, 2, 0]
-  );
+    // Phase: Anticipation (0.54 to 0.60)
+    if (p < dropStart) {
+      let curY = 0;
+      let curScale = startScale;
+      let glow = 0;
 
-  const measured = startRect !== null && endRect !== null;
+      if (p >= 0.54) {
+        const frac = Math.min((p - 0.54) / (0.60 - 0.54), 1.0);
+        curY = -8 * frac;
+        curScale = startScale * (1 + 0.08 * frac);
+        glow = frac;
+      }
+
+      return {
+        x: 0,
+        y: curY,
+        scale: curScale,
+        blur: 0,
+        litOp,
+        pillRot,
+        pillOp: 1,
+        accentOp: 1,
+        textOp: 0,
+        glow,
+        zIndex: 30,
+      };
+    }
+
+    // Phase: Drop (dropStart to dropEnd)
+    if (p <= dropEnd) {
+      const rawT = Math.max(0, Math.min(1, (p - dropStart) / (dropEnd - dropStart)));
+
+      // Horizontal finishes early (by rawT = 0.60) with ease-out
+      const tX = Math.min(rawT / 0.60, 1.0);
+      const easeOutX = 1 - Math.pow(1 - tX, 2.5);
+      const curX = dx * easeOutX;
+
+      // Vertical: gravity ease-in with 4% bounce at the end
+      let curY = 0;
+      if (rawT < 0.88) {
+        const tGrav = Math.pow(rawT / 0.88, 2.0);
+        curY = -8 * (1 - rawT) + dy * tGrav * 1.04;
+      } else {
+        const tB = (rawT - 0.88) / 0.12;
+        curY = dy * (1.04 - 0.04 * (1 - Math.cos(tB * Math.PI)) / 2);
+      }
+
+      // Scale down to 1.0
+      const curScale = (startScale * 1.08) + (1.00 - startScale * 1.08) * rawT;
+
+      // Motion blur: peak at mid-drop (up to 2px)
+      const blur = 2 * Math.sin(rawT * Math.PI);
+
+      // Color transition on landing (0.85 -> 1.0)
+      const colorFrac = rawT < 0.85 ? 0 : (rawT - 0.85) / 0.15;
+      const accentOp = 1 - colorFrac;
+      const textOp = colorFrac;
+
+      // Pill dissolves into card icon tile as word lands
+      const pillOp = rawT < 0.85 ? 1 : Math.max(0, 1 - (rawT - 0.85) / 0.13);
+
+      return {
+        x: curX,
+        y: curY,
+        scale: curScale,
+        blur,
+        litOp: 1,
+        pillRot: 0,
+        pillOp,
+        accentOp,
+        textOp,
+        glow: 1 - rawT,
+        zIndex: 40, // falling word has highest z-index
+      };
+    }
+
+    // Phase: Landed (p > dropEnd)
+    return {
+      x: dx,
+      y: dy,
+      scale: 1.0,
+      blur: 0,
+      litOp: 1,
+      pillRot: 0,
+      pillOp: 0,
+      accentOp: 0,
+      textOp: 1,
+      glow: 0,
+      zIndex: 25,
+    };
+  });
+
+  const x = useTransform(transformValues, (v) => v.x);
+  const y = useTransform(transformValues, (v) => v.y);
+  const scale = useTransform(transformValues, (v) => v.scale);
+  const filter = useTransform(transformValues, (v) => {
+    const parts: string[] = [];
+    if (v.blur > 0.1) parts.push(`blur(${v.blur.toFixed(1)}px)`);
+    if (v.glow > 0.05) parts.push(`drop-shadow(0 0 ${(v.glow * 10).toFixed(1)}px rgba(162,139,255,0.7))`);
+    return parts.length > 0 ? parts.join(" ") : "none";
+  });
+  const opacity = useTransform(transformValues, (v) => (startRect && endRect ? v.litOp : 0));
+  const zIndex = useTransform(transformValues, (v) => v.zIndex);
+  const pillRot = useTransform(transformValues, (v) => v.pillRot);
+  const pillOp = useTransform(transformValues, (v) => v.pillOp);
+  const accentOp = useTransform(transformValues, (v) => v.accentOp);
+  const textOp = useTransform(transformValues, (v) => v.textOp);
 
   return (
     <motion.div
@@ -526,17 +621,17 @@ function TravelWord({
         position: "absolute",
         left: startRect?.left ?? 0,
         top:  startRect?.top  ?? 0,
-        x: travelX,
-        y: travelY,
-        scale: travelScale,
+        x,
+        y,
+        scale,
         transformOrigin: "top left",
         display: "flex",
         alignItems: "center",
         gap: "0.3em",
-        opacity: measured ? litOpacity : 0,
+        opacity,
         pointerEvents: "none",
-        zIndex: 30,
-        filter: useTransform(blurAmount, (v: number) => v > 0.1 ? `blur(${v}px)` : "none"),
+        zIndex,
+        filter,
       }}
     >
       {/* Pill */}
@@ -547,7 +642,8 @@ function TravelWord({
           boxShadow: "inset 0 0 8px rgba(162,139,255,0.2)",
           width: "1.1rem",
           height: "1.1rem",
-          rotate: pillRotate,
+          rotate: pillRot,
+          opacity: pillOp,
         }}
       >
         <span style={{ color: "var(--zy-accent)" }}>
@@ -555,17 +651,26 @@ function TravelWord({
         </span>
       </motion.span>
 
-      {/* Text at card-title size */}
+      {/* Text at card-title size with smooth color transition on landing */}
       <span
+        className="relative inline-block"
         style={{
           fontFamily: "var(--font-sora), var(--font-display), sans-serif",
           fontWeight: 600,
           fontSize: `${CARD_SIZE}px`,
-          color: "var(--zy-accent)",
+          lineHeight: 1,
           whiteSpace: "nowrap",
         }}
       >
-        {kw.label}
+        <motion.span style={{ opacity: accentOp, color: "var(--zy-accent)" }}>
+          {kw.label}
+        </motion.span>
+        <motion.span
+          style={{ opacity: textOp, color: "var(--zy-text)" }}
+          className="absolute inset-0"
+        >
+          {kw.label}
+        </motion.span>
       </span>
     </motion.div>
   );
@@ -587,8 +692,9 @@ export function KeywordTransitionSection() {
   const smoothP = useSpring(scrollYProgress, { stiffness: 120, damping: 24, restDelta: 0.001 });
 
   /* ── measure refs ── */
-  const placeholderRefs = useRef<(HTMLSpanElement | null)[]>([null, null, null, null]);
-  const titleSlotRefs   = useRef<(HTMLDivElement | null)[]>([null, null, null, null]);
+  const placeholderRefs  = useRef<(HTMLSpanElement | null)[]>([null, null, null, null]);
+  const desktopTitleRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null]);
+  const mobileTitleRefs  = useRef<(HTMLDivElement | null)[]>([null, null, null, null]);
 
   const [startRects, setStartRects] = useState<(Rect | null)[]>([null, null, null, null]);
   const [endRects,   setEndRects]   = useState<(Rect | null)[]>([null, null, null, null]);
@@ -601,8 +707,12 @@ export function KeywordTransitionSection() {
     const newEnd:   (Rect | null)[] = [null, null, null, null];
 
     for (let i = 0; i < 4; i++) {
-      const ph   = placeholderRefs.current[i];
-      const slot = titleSlotRefs.current[i];
+      const ph = placeholderRefs.current[i];
+      // Pick active anchor based on whether desktop anchor is displayed
+      const dAnchor = desktopTitleRefs.current[i];
+      const mAnchor = mobileTitleRefs.current[i];
+      const slot = (dAnchor && dAnchor.offsetParent !== null) ? dAnchor : (mAnchor ?? dAnchor);
+
       if (ph)   newStart[i] = relRect(ph,   stage);
       if (slot) newEnd[i]   = relRect(slot, stage);
     }
@@ -629,12 +739,19 @@ export function KeywordTransitionSection() {
   }, []);
 
   /* ── global animated values — before any conditional return ── */
-  const labelOpacity    = useTransform(smoothP, [0.0, 0.08, 0.48, 0.56], [0, 1, 1, 0]);
-  const headlineY       = useTransform(smoothP, [0.82, 0.93], [-80, 0]);
-  const headlineOpacity = useTransform(smoothP, [0.82, 0.91], [0, 1]);
-  const headlineBlur    = useTransform(smoothP, [0.82, 0.93], [6, 0]);
+  // Label and paragraph fade out completely between 0.44 and 0.52
+  const labelOpacity    = useTransform(smoothP, [0.0, 0.08, 0.44, 0.52], [0, 1, 1, 0]);
+  const barOpacity      = useTransform(smoothP, [0.34, 0.36, 0.44, 0.52], [0, 1, 1, 0]);
+
+  // Headline drops into the top region from above at 0.88 to 0.95
+  const headlineY       = useTransform(smoothP, [0.88, 0.95], [-80, 0]);
+  const headlineOpacity = useTransform(smoothP, [0.88, 0.94], [0, 1]);
+  const headlineBlur    = useTransform(smoothP, [0.88, 0.95], [6, 0]);
   const headlineFilter  = useTransform(headlineBlur, (v: number) => `blur(${v}px)`);
-  const barOpacity      = useTransform(smoothP, [0.37, 0.41], [0, 1]);
+
+  // Stage content exit (0.97 to 1.00): lifts -40px & fades to 0 so headline never slides under navbar
+  const stageExitY       = useTransform(smoothP, [0.97, 1.0], [0, -40]);
+  const stageExitOpacity = useTransform(smoothP, [0.97, 1.0], [1, 0]);
 
   /* ── reduced-motion fallback ── */
   if (reduced) {
@@ -659,7 +776,7 @@ export function KeywordTransitionSection() {
           </p>
           <h2 className="text-4xl sm:text-5xl font-semibold text-center mb-12" style={{ fontFamily: "var(--font-sora), sans-serif", color: "var(--zy-text)" }}>
             Learn every concept{" "}
-            <span style={{ fontFamily: "var(--font-instrument-serif), serif", fontStyle: "italic", color: "var(--zy-muted)", paddingRight: "0.12em" }}>visually</span>
+            <span style={{ fontFamily: "var(--font-instrument-serif), serif", fontStyle: "italic", color: "var(--zy-muted)", paddingRight: "0.14em" }}>visually</span>
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {KEYWORDS.map((kw) => (
@@ -684,12 +801,12 @@ export function KeywordTransitionSection() {
       aria-label="What Zyrix does differently and Learn every concept visually"
       style={{ height: "480vh", background: "var(--zy-bg)", position: "relative" }}
     >
-      {/* Screen reader text */}
+      {/* Screen reader full text */}
       <span className="sr-only">
         What Zyrix does differently: {RAW_WORDS.map((w) => w.text).join(" ")}. Learn every concept visually. Watch: A narrated walkthrough. Story: Learn through Asha&apos;s story. Sandbox: Run real Python. 3D: See the code in 3D.
       </span>
 
-      {/* Sticky stage */}
+      {/* Sticky stage (100vh) */}
       <div
         ref={stageRef}
         style={{
@@ -697,155 +814,156 @@ export function KeywordTransitionSection() {
           top: 0,
           height: "100vh",
           overflow: "hidden",
-          // Contour art sits in the background of the whole stage
           isolation: "isolate",
         }}
       >
         {/* Background contour art */}
         <ContourBg />
 
-        {/* ── LAYER 1: Paragraph ────────────────────────────────────────── */}
-        <div
+        {/* Content wrapper with exit lift & fade */}
+        <motion.div
           style={{
-            position: "absolute",
-            inset: 0,
+            y: stageExitY,
+            opacity: stageExitOpacity,
+            height: "100%",
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            pointerEvents: "none",
-            zIndex: 10,
-            // Add top padding so label is below the floating navbar (≈ 72px)
-            paddingTop: "72px",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            paddingTop: "96px", // navbar clearance + 24px
+            paddingBottom: "36px",
           }}
         >
-          <div className="w-full max-w-5xl mx-auto px-6 sm:px-10">
+          {/* ── TOP REGION (14% to 46% of stage): Paragraph & Headline ── */}
+          <div className="relative w-full max-w-5xl mx-auto px-6 sm:px-10 flex flex-col justify-center min-h-[220px]">
             {/* Label */}
             <motion.p
-              className="text-xs font-mono tracking-widest uppercase mb-8"
+              className="text-xs font-mono tracking-widest uppercase mb-6"
               style={{ color: "var(--zy-muted)", opacity: labelOpacity, textAlign: "left" }}
               aria-hidden="true"
             >
               WHAT ZYRIX DOES DIFFERENTLY
             </motion.p>
 
-            {/* Paragraph — big, centered column, left-aligned text */}
-            <p
-              aria-hidden="true"
-              style={{
-                fontFamily: "var(--font-sora), var(--font-display), sans-serif",
-                fontSize: "clamp(22px, 2.2vw, 32px)",
-                fontWeight: 400,
-                lineHeight: 1.45,
-                color: "var(--zy-text)",
-                textAlign: "left",
-              }}
-            >
-              {RAW_WORDS.map((w, i) => {
-                if (w.kw >= 0) {
-                  const kw = KEYWORDS[w.kw];
-                  return (
-                    <KeywordPlaceholder
-                      key={i}
-                      ref={(el) => { placeholderRefs.current[w.kw] = el; }}
-                      label={kw.label}
-                      punct={kw.punct}
-                      Icon={kw.Icon}
-                    />
-                  );
-                }
-                const waveIdx = RAW_WORDS.slice(0, i).filter((x) => x.kw < 0).length;
-                return (
-                  <PlainWord
-                    key={i}
-                    text={w.text}
-                    wordIdx={i}
-                    waveIdx={waveIdx}
-                    smoothP={smoothP}
-                  />
-                );
-              })}
-              {" "}
-              <motion.span
+            <div className="relative">
+              {/* Centered column paragraph (max-width about 880px, left-aligned) */}
+              <p
                 aria-hidden="true"
-                style={{ opacity: barOpacity, display: "inline-flex", alignItems: "center", color: "var(--zy-data)", verticalAlign: "middle" }}
-              >
-                <BarChart3 className="inline w-5 h-5 ml-1" />
-              </motion.span>
-            </p>
-          </div>
-        </div>
-
-        {/* ── LAYER 2: Cards composition ───────────────────────────────── */}
-        <div style={{ position: "absolute", inset: 0, zIndex: 15, pointerEvents: "none" }}>
-          {/* Headline — centered at ~38% height, below navbar */}
-          <motion.div
-            className="absolute left-1/2 z-20"
-            aria-hidden="true"
-            style={{
-              top: "38%",
-              translateX: "-50%",
-              translateY: "-50%",
-              y: headlineY,
-              opacity: headlineOpacity,
-              filter: headlineFilter,
-              textAlign: "center",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <h2
-              style={{
-                fontFamily: "var(--font-sora), var(--font-display), sans-serif",
-                fontWeight: 700,
-                fontSize: "clamp(36px, 5vw, 64px)",
-                color: "var(--zy-text)",
-                lineHeight: 1.1,
-              }}
-            >
-              Learn every concept{" "}
-              <span
                 style={{
-                  fontFamily: "var(--font-instrument-serif), var(--font-serif), serif",
-                  fontStyle: "italic",
-                  color: "var(--zy-muted)",
-                  paddingRight: "0.14em",
-                  paddingLeft: "0.02em",
+                  fontFamily: "var(--font-sora), var(--font-display), sans-serif",
+                  fontSize: "clamp(24px, 2.2vw, 32px)",
+                  fontWeight: 400,
+                  lineHeight: 1.45,
+                  color: "var(--zy-text)",
+                  textAlign: "left",
                 }}
               >
-                visually
-              </span>
-            </h2>
-          </motion.div>
+                {RAW_WORDS.map((w, i) => {
+                  if (w.kw >= 0) {
+                    const kw = KEYWORDS[w.kw];
+                    return (
+                      <KeywordPlaceholder
+                        key={i}
+                        ref={(el) => { placeholderRefs.current[w.kw] = el; }}
+                        label={kw.label}
+                        punct={kw.punct}
+                        Icon={kw.Icon}
+                      />
+                    );
+                  }
+                  const waveIdx = RAW_WORDS.slice(0, i).filter((x) => x.kw < 0).length;
+                  return (
+                    <PlainWord
+                      key={i}
+                      text={w.text}
+                      wordIdx={i}
+                      waveIdx={waveIdx}
+                      smoothP={smoothP}
+                    />
+                  );
+                })}
+                {" "}
+                <motion.span
+                  aria-hidden="true"
+                  style={{ opacity: barOpacity, display: "inline-flex", alignItems: "center", color: "var(--zy-data)", verticalAlign: "middle" }}
+                >
+                  <BarChart3 className="inline w-5 h-5 ml-1" />
+                </motion.span>
+              </p>
 
-          {/* Desktop cards */}
-          {KEYWORDS.map((kw, i) => (
-            <div
-              key={kw.id}
-              className="hidden md:block absolute"
-              style={CARD_POS[i] as React.CSSProperties}
-            >
-              <DesktopCard
-                kw={kw}
-                smoothP={smoothP}
-                titleSlotRef={(el) => { titleSlotRefs.current[i] = el; }}
-              />
+              {/* Headline drops into this same top region from above */}
+              <motion.div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  y: headlineY,
+                  opacity: headlineOpacity,
+                  filter: headlineFilter,
+                  pointerEvents: "none",
+                }}
+                aria-hidden="true"
+              >
+                <h2
+                  className="text-center"
+                  style={{
+                    fontFamily: "var(--font-sora), var(--font-display), sans-serif",
+                    fontWeight: 700,
+                    fontSize: "clamp(36px, 4.5vw, 56px)",
+                    color: "var(--zy-text)",
+                    lineHeight: 1.1,
+                  }}
+                >
+                  Learn every concept{" "}
+                  <span
+                    style={{
+                      fontFamily: "var(--font-instrument-serif), var(--font-serif), serif",
+                      fontStyle: "italic",
+                      color: "var(--zy-muted)",
+                      paddingRight: "0.14em",
+                      paddingLeft: "0.02em",
+                    }}
+                  >
+                    visually
+                  </span>
+                </h2>
+              </motion.div>
             </div>
-          ))}
+          </div>
 
-          {/* Mobile 2×2 grid */}
-          <div
-            className="md:hidden absolute left-0 right-0 px-4"
-            style={{ top: "40%" }}
-            aria-hidden="true"
-          >
-            <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
-              {KEYWORDS.map((kw) => (
-                <MobileCard key={kw.id} kw={kw} smoothP={smoothP} />
+          {/* ── MIDDLE OPEN CLEARANCE (~80-100px empty space for words to fall through) ── */}
+          <div className="flex-1 min-h-[48px] pointer-events-none" />
+
+          {/* ── BOTTOM REGION (54% to 92% of stage): 4 Cards ── */}
+          <div className="w-full max-w-6xl mx-auto px-4 relative z-20">
+            {/* Desktop: single row of 4 cards */}
+            <div className="hidden lg:flex items-start justify-center gap-6">
+              {KEYWORDS.map((kw, i) => (
+                <DesktopCard
+                  key={kw.id}
+                  kw={kw}
+                  smoothP={smoothP}
+                  titleAnchorRef={(el) => { desktopTitleRefs.current[i] = el; }}
+                />
+              ))}
+            </div>
+
+            {/* Tablet / Mobile (< 1024px): 2x2 grid */}
+            <div className="lg:hidden grid grid-cols-2 gap-3 max-w-md mx-auto">
+              {KEYWORDS.map((kw, i) => (
+                <MobileCard
+                  key={kw.id}
+                  kw={kw}
+                  smoothP={smoothP}
+                  titleAnchorRef={(el) => { mobileTitleRefs.current[i] = el; }}
+                />
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        {/* ── LAYER 3: Travelling keyword overlays ─────────────────────── */}
+        {/* ── TRAVELLING KEYWORDS OVERLAY ── */}
         {KEYWORDS.map((kw, i) => (
           <TravelWord
             key={kw.id}
