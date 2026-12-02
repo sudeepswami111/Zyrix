@@ -6,7 +6,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, Compass, Sparkles, ShieldCheck, Zap } from "lucide-react";
 import { usePrefersReducedMotion } from "@/components/usePrefersReducedMotion";
 import { HeroHeadline } from "@/components/hero/HeroHeadline";
-import { HeroRegressionPlayground } from "@/components/hero/HeroRegressionPlayground";
+import { HeroMemoryPlayground } from "@/components/hero/HeroMemoryPlayground";
 
 const EYEBROW_PARTS = [
   { prefix: "", highlight: "Z", suffix: "ERO·" },
@@ -248,10 +248,10 @@ export function Hero() {
               </motion.div>
             </div>
 
-            {/* Right Column: Live Regression Playground Card (~42-45% width, at least 420px, vertically centered) */}
+            {/* Right Column: Live Code → Memory Visualizer Card (~42-45% width, at least 420px, vertically centered) */}
             <div className="w-full lg:col-span-5 flex justify-center lg:justify-end">
               <div className="w-full max-w-[500px] lg:min-w-[420px]">
-                <HeroRegressionPlayground onIntroCompleteTrigger={introCompleted} />
+                <HeroMemoryPlayground onIntroCompleteTrigger={introCompleted} />
               </div>
             </div>
           </div>
