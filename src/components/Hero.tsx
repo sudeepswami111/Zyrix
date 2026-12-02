@@ -8,6 +8,14 @@ import { usePrefersReducedMotion } from "@/components/usePrefersReducedMotion";
 import { HeroHeadline } from "@/components/hero/HeroHeadline";
 import { HeroRegressionPlayground } from "@/components/hero/HeroRegressionPlayground";
 
+const EYEBROW_PARTS = [
+  { prefix: "", highlight: "Z", suffix: "ERO·" },
+  { prefix: "", highlight: "Y", suffix: "AWN · " },
+  { prefix: "", highlight: "R", suffix: "EAL-TIME · " },
+  { prefix: "", highlight: "I", suffix: "NTERACTIVE · " },
+  { prefix: "E", highlight: "X", suffix: "ECUTION" },
+] as const;
+
 /* ── Contour SVG (background art) ─────────────────────────────────── */
 function ContourSVG({ className }: { className?: string }) {
   const ellipses = Array.from({ length: 18 }, (_, i) => ({
@@ -145,7 +153,23 @@ export function Hero() {
                 transition={{ duration: 0.4, delay: 0.05 }}
               >
                 <Sparkles className="w-3 h-3" style={{ color: "var(--zy-data)" }} />
-                ZERO·YAWN · REAL-TIME · INTERACTIVE · EXECUTION
+                <span>
+                  {EYEBROW_PARTS.map((part, i) => (
+                    <React.Fragment key={i}>
+                      {part.prefix}
+                      <span
+                        className="font-bold"
+                        style={{
+                          color: "var(--zy-accent)",
+                          textShadow: "0 0 10px rgba(162,139,255,0.45)",
+                        }}
+                      >
+                        {part.highlight}
+                      </span>
+                      {part.suffix}
+                    </React.Fragment>
+                  ))}
+                </span>
               </motion.div>
 
               {/* Stepped headline with Asha Cursor Load Intro */}
